@@ -45,7 +45,7 @@ const ClosingCTA = () => {
 
             {/* Find Us Button */}
             <a
-              href="/#find-us"
+              href="https://maps.app.goo.gl/SypfR3eZcTgtdPZm8"
               className="closing-cta-button closing-cta-secondary"
             >
               <MapPin size={18} />

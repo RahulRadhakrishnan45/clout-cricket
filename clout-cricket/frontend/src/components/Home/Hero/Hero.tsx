@@ -1,6 +1,7 @@
 import HeroContent from "./HeroContent";
 import "./Hero.css";
 
+
 import DesktopImage from "../../../assets/images/cover.webp"
 import MobileGif from "../../../assets/images/mob_gif1.gif"
 
@@ -22,11 +23,11 @@ const Hero = () => {
             description="Gear up for every game. Discover quality cricket equipment designed for players who live and breathe cricket."
             primaryButton={{
                 text: "Explore Collections",
-                link: "/products"
+                link: "/shop"
             }}
             secondaryButton={{
                 text: "Our Story",
-                link: "/about",
+                link: "/about-us",
             }}
            />
         

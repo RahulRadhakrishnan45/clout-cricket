@@ -1,14 +1,6 @@
 import CategoryCard from "./CategoryCard";
 import "./ShopByCategory.css"
-
-interface Category {
-    id: number;
-    name: string;
-    label: string;
-    description: string;
-    image: string;
-    slug: string;
-}
+import type { Category }from "../../../types/category.types";
 
 const categories: Category[] = [
     {
@@ -25,7 +17,7 @@ const categories: Category[] = [
         label: "IMPACT GUARD",
         description: "Lightweight protection with superior comfort and impact resistance.",
         image: "/images/categories/pad.webp",
-        slug: "batting-pads",
+        slug: "Pads",
     },
     {
         id: 3,
@@ -33,7 +25,7 @@ const categories: Category[] = [
         label: "TACTILE GRIP",
         description: "Premium batting gloves designed for superior grip and protection.",
         image: "/images/categories/glove.webp",
-        slug: "batting-gloves",
+        slug: "gloves",
     },
     {
         id: 4, 
@@ -41,7 +33,7 @@ const categories: Category[] = [
         label: "TRACTION TECH",
         description: "Performance cricket footwear designed for stability and traction.",
         image: "images/categories/footwear.webp",
-        slug: "cricket-footwear",
+        slug: "footwear",
     },
     {
         id: 5,

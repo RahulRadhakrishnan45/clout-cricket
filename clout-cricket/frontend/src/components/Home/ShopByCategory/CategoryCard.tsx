@@ -1,16 +1,11 @@
 import { ArrowUpRight } from "lucide-react";
+import {Link} from "react-router-dom";
+import type { Category } from "../../../types/category.types";
 
-interface CategoryCardProps {
-    name: string;
-    label: string;
-    description: string;
-    image: string;
-    slug: string;
-}
 
-const CategoryCard =({ name, label, description, image, slug } : CategoryCardProps) => {
+const CategoryCard =({ name, label, description, image, slug } : Category) => {
     return (
-        <a href={`/shop/${slug}`} className="category-card">
+        <Link to={`/shop?category=${slug}`} className="category-card">
             <div className="category-image-wrapper">
                 <img src={image} alt={name} className="category-image" />
                 <div className="category-image-overlay"></div>
@@ -37,7 +32,7 @@ const CategoryCard =({ name, label, description, image, slug } : CategoryCardPro
                     BROWSE GEAR <span>›</span>
                 </span>
             </div>
-        </a>
+        </Link>
     )
 }
 
