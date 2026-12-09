@@ -22,6 +22,8 @@ import './Products.css';
 import type { Product } from '../../../types/product.types';
 
 import useDebounce from '../../../hooks/useDebounce';
+import { useNavigate } from 'react-router-dom';
+
 
 const initialProducts: Product[] = [
   {
@@ -54,6 +56,8 @@ const initialProducts: Product[] = [
 ];
 
 const Products = () => {
+  const navigate = useNavigate();
+  
   const [products, setProducts] = useState<Product[]>(initialProducts);
 
   const [search, setSearch] = useState('');
@@ -102,7 +106,7 @@ const Products = () => {
           </Text>
         </Box>
 
-        <Button
+        <Button onClick={() => navigate('/admin/products/add')}
           bg="#e87924"
           color="white"
           _hover={{ bg: '#cf6517' }}

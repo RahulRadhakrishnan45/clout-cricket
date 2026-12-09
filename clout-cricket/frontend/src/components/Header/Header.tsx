@@ -30,8 +30,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
           <UserCircle size={23} />
 
           <div>
-            <p>Administrator</p>
-            <span>Admin</span>
+            <p>Hi, Praveen</p>
+            
           </div>
         </div>
       </div>

@@ -11,6 +11,7 @@ import AdminLayout from './layouts/AdminLayout';
 
 import Dashboard from './pages/Admin/Dashboard/Dashboard';
 import Products from './pages/Admin/Products/Products';
+import AddProduct from './pages/Admin/Products/AddProduct';
 
 const App = () => {
   return (
@@ -30,6 +31,7 @@ const App = () => {
         <Route path='/admin' element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
           <Route path='products' element={<Products />} />
+          <Route path="products/add" element={<AddProduct />} />
         </Route>
 
       </Routes>
