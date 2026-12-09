@@ -1,27 +1,40 @@
-import { Routes, Route } from 'react-router-dom'
-import Navbar from './components/Navbar/Navbar'
-import Home from './pages/Home/Home'
-import Footer from './components/Footer/Footer'
-import OurStory from './pages/OurStory/OurStory'
-import ScrollToTop from './components/ScrollToTop'
-import Shop from './pages/Shop/Shop'
+import { Routes, Route } from 'react-router-dom';
+
+import Home from './pages/Home/Home';
+import OurStory from './pages/OurStory/OurStory';
+import Shop from './pages/Shop/Shop';
+
+import ScrollToTop from './components/ScrollToTop';
+
+import PublicLayout from './layouts/PublicLayout';
+import AdminLayout from './layouts/AdminLayout';
+
+import Dashboard from './pages/Admin/Dashboard/Dashboard';
+import Products from './pages/Admin/Products/Products';
 
 const App = () => {
   return (
     <>
       <ScrollToTop />
 
-      <Navbar />
-      
       <Routes>
-        <Route path='/' element={<Home />} />
-        <Route path='/about-us' element={<OurStory />} />
-        <Route path='/shop' element={<Shop />} />
-      </Routes>
-      
-      <Footer />
-    </>
-  )
-}
 
-export default App
+        {/* Public Website Routes */}
+        <Route element={<PublicLayout />}>
+          <Route path='/' element={<Home />} />
+          <Route path='/about-us' element={<OurStory />} />
+          <Route path='/shop' element={<Shop />} />
+        </Route>
+
+        {/* Admin Routes */}
+        <Route path='/admin' element={<AdminLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path='products' element={<Products />} />
+        </Route>
+
+      </Routes>
+    </>
+  );
+};
+
+export default App;

@@ -31,6 +31,28 @@ const Navbar = () => {
         setTheme(isDark ? "light" : "dark")
     } 
 
+    const underLineColor = isDark ? "#FFFFFF" : "#171717";
+
+    const navHoverStyle = {
+        position: "relative" as const,
+        _after: {
+            content: '""',
+            position: "absolute" as const,
+            bottom: "5px",
+            left: "12px",
+            width: "0%",
+            height: "2px",
+            bg: underLineColor,
+            transition: "width 0.3s ease",
+        },
+        _hover: {
+            textDecoration: "none",
+            _after: {
+                width: "calc(100% - 24px)",
+            },
+        },
+    };
+
     const bgColor = isDark ? "#111111" : "#FFFFFF";
     const textColor = isDark ? "#FFFFFF" : "#171717";
     const borderColor = isDark ? "#333333" : "#E5E5E5";
@@ -48,7 +70,7 @@ const Navbar = () => {
                 </ChakraLink>
                 <HStack gap={{md:4, lg:6}} display={{base:"none", md:"flex"}}>
                     {navLinks.map((link) => (
-                        <ChakraLink key={link.label} as={Link} to={link.path} fontSize="xs" fontWeight="medium" letterSpacing="2px" textTransform="uppercase" color={textColor} px={3} py={3} _hover={{bg:isDark ? "#252525" : "#F1F1F1", textDecoration:"none"}}>
+                        <ChakraLink key={link.label} as={Link} to={link.path} fontSize="xs" fontWeight="medium" letterSpacing="2px" textTransform="uppercase" color={textColor} px={3} py={3} {...navHoverStyle}>
                             {link.label}
                         </ChakraLink>
                     ))}
