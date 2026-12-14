@@ -1,307 +1,367 @@
 import type { Product } from "../../types/product.types";
-import { PRODUCT_CATEGORIES, PRODUCT_BRANDS } from "../../constants/productConstants";
-import { useState } from "react";
+import {
+  PRODUCT_CATEGORIES,
+  PRODUCT_BRANDS,
+} from "../../constants/productConstants";
+
+import { useState, useEffect, useMemo } from "react";
 import "./ProductForm.css";
 
 interface ProductFormProps {
   initialData?: Product;
-  onSubmit: (data: Omit<Product, "_id" | "image"> & {
-    image: File | null;
-  }) => void;
+  onSubmit: (
+    data: Omit<Product, "_id" | "image"> & {
+      image: File[];
+    }
+  ) => void;
   onCancel: () => void;
   isSubmitting?: boolean;
 }
 
 const ProductForm = ({
-initialData,
-onSubmit,
-onCancel,
-isSubmitting = false,
+  initialData,
+  onSubmit,
+  onCancel,
+  isSubmitting = false,
 }: ProductFormProps) => {
 
-const [formData, setFormData] = useState({
-name: initialData?.name || "",
-price: initialData?.price?.toString() || "",
-category: initialData?.category || "",
-brand: initialData?.brand || "",
-status: initialData?.status ?? true,
-});
+  const [formData, setFormData] = useState({
+    name: initialData?.name || "",
+    price: initialData?.price?.toString() || "",
+    category: initialData?.category || "",
+    brand: initialData?.brand || "",
+    status: initialData?.status ?? true,
+  });
+
+  const [images, setImages] = useState<File[]>([]);
+
+  // Create preview URLs for selected images
+  const previews = useMemo(() => {
+    return images.map((file) => URL.createObjectURL(file));
+  }, [images]);
+
+  useEffect(() => {
+    return () => {
+      previews.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [previews]);
 
 
-const [image, setImage] = useState<File | null>(null);
-const [preview, setPreview] = useState(initialData?.image || "");
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
 
-const handleChange = (
-e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-) => {
-const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
-setFormData((prev) => ({
-  ...prev,
-  [name]: value,
-}));
+  // Handle multiple image selection
+  const handleImageChange = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const selectedFiles = Array.from(e.target.files || []);
 
-};
+    if (selectedFiles.length === 0) return;
 
-const handleImageChange = (
-e: React.ChangeEvent<HTMLInputElement>
-) => {
-const file = e.target.files?.[0];
+    const validFiles: File[] = [];
 
-if (!file) return;
+    for (const file of selectedFiles) {
 
-if (!file.type.startsWith("image/")) {
-  alert("Please select a valid image.");
-  e.target.value = "";
-  return;
-}
+      if (!file.type.startsWith("image/")) {
+        alert(`${file.name} is not a valid image.`);
+        continue;
+      }
 
-if (file.size > 5 * 1024 * 1024) {
-  alert("Image size should be less than 5MB.");
-  e.target.value = "";
-  return;
-}
+      if (file.size > 5 * 1024 * 1024) {
+        alert(`${file.name} exceeds the 5MB limit.`);
+        continue;
+      }
 
-setImage(file);
+      validFiles.push(file);
+    }
 
-const imageUrl = URL.createObjectURL(file);
-setPreview(imageUrl);
+    setImages((prev) => {
+      const remainingSlots = 3 - prev.length;
 
-};
+      if (remainingSlots <= 0) {
+        alert("You can upload a maximum of 3 images.");
+        return prev;
+      }
 
-const handleStatusToggle = () => {
-setFormData((prev) => ({
-...prev,
-status: !prev.status,
-}));
-};
+      if (validFiles.length > remainingSlots) {
+        alert("You can upload a maximum of 3 images.");
+      }
 
-const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-e.preventDefault();
+      return [
+        ...prev,
+        ...validFiles.slice(0, remainingSlots),
+      ];
+    });
 
-if (!preview) {
-  alert("Please upload a product image.");
-  return;
-}
+    // Allow selecting the same file again
+    e.target.value = "";
+  };
 
-onSubmit({
-  name: formData.name.trim(),
-  price: Number(formData.price),
-  category: formData.category,
-  brand: formData.brand,
-  status: formData.status,
-  image,
-});
+  // Remove individual image
+  const handleRemoveImage = (index: number) => {
+    setImages((prev) =>
+      prev.filter((_, i) => i !== index)
+    );
+  };
 
-};
+  const handleStatusToggle = () => {
+    setFormData((prev) => ({
+      ...prev,
+      status: !prev.status,
+    }));
+  };
 
-return (
-<form className="product-form" onSubmit={handleSubmit}>
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
-  {/* Product Information */}
-  <div className="product-form-section">
-    <h3 className="product-form-section-title">
-      Product Information
-    </h3>
+    if (images.length === 0 && !initialData?.image?.length) {
+      alert("Please upload at least one product image.");
+      return;
+    }
 
-    <div className="product-form-grid">
+    onSubmit({
+      name: formData.name.trim(),
+      price: Number(formData.price),
+      category: formData.category,
+      brand: formData.brand,
+      status: formData.status,
+      image: images,
+    });
+  };
 
-      {/* Product Name */}
-      <div className="product-form-field full-width">
-        <label htmlFor="name">Product Name *</label>
+  return (
+    <form className="product-form" onSubmit={handleSubmit}>
 
-        <input
-          type="text"
-          id="name"
-          name="name"
-          placeholder="Enter product name"
-          value={formData.name}
-          onChange={handleChange}
-          required
-        />
-      </div>
+      {/* Product Information */}
+      <div className="product-form-section">
 
-      {/* Brand */}
-      <div className="product-form-field">
-        <label htmlFor="brand">Brand *</label>
-
-        <select
-          id="brand"
-          name="brand"
-          value={formData.brand}
-          onChange={handleChange}
-          required
-        >
-          <option value="">Select Brand</option>
-
-          {PRODUCT_BRANDS.map((brand) => (
-            <option key={brand} value={brand}>
-              {brand}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Category */}
-      <div className="product-form-field">
-        <label htmlFor="category">Category *</label>
-
-        <select
-          id="category"
-          name="category"
-          value={formData.category}
-          onChange={handleChange}
-          required
-        >
-          <option value="">Select Category</option>
-
-          {PRODUCT_CATEGORIES.map((category) => (
-            <option key={category} value={category}>
-              {category}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Price */}
-      <div className="product-form-field">
-        <label htmlFor="price">Price (₹) *</label>
-
-        <input
-          type="number"
-          id="price"
-          name="price"
-          placeholder="Enter price"
-          min="1"
-          step="0.01"
-          value={formData.price}
-          onChange={handleChange}
-          required
-        />
-      </div>
-
-    </div>
-  </div>
-
-  {/* Product Image */}
-<div className="product-form-section">
-  <h3 className="product-form-section-title">
-    Product Image
-  </h3>
-
-  <div className="product-image-upload">
-
-    <div className="product-image-preview">
-      {preview ? (
-        <img src={preview} alt="Product preview" />
-      ) : (
-        <div className="image-placeholder">
-          <p>No image selected</p>
-        </div>
-      )}
-    </div>
-
-    <div className="product-image-upload-content">
-
-      <label htmlFor="product-image">
-        Upload Product Image
-      </label>
-
-      <p>
-        PNG, JPG or WEBP. Maximum file size: 5MB.
-      </p>
-
-      <input
-        type="file"
-        id="product-image"
-        accept="image/png,image/jpeg,image/webp"
-        onChange={handleImageChange}
-      />
-
-      {preview && (
-        <button
-          type="button"
-          className="remove-image-btn"
-          onClick={() => {
-            setImage(null);
-            setPreview(initialData?.image || "");
-          }}
-        >
-          Remove Selected Image
-        </button>
-      )}
-
-    </div>
-
-  </div>
-</div>
-
-  {/* Product Status */}
-  <div className="product-form-section">
-    <div className="product-status-container">
-
-      <div>
         <h3 className="product-form-section-title">
-          Product Status
+          Product Information
         </h3>
 
-        <p className="product-status-description">
-          Control whether this product is visible to customers.
-        </p>
+        <div className="product-form-grid">
+
+          <div className="product-form-field full-width">
+            <label htmlFor="name">Product Name *</label>
+
+            <input
+              type="text"
+              id="name"
+              name="name"
+              placeholder="Enter product name"
+              value={formData.name}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="product-form-field">
+            <label htmlFor="brand">Brand *</label>
+
+            <select
+              id="brand"
+              name="brand"
+              value={formData.brand}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Select Brand</option>
+
+              {PRODUCT_BRANDS.map((brand) => (
+                <option key={brand} value={brand}>
+                  {brand}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="product-form-field">
+            <label htmlFor="category">Category *</label>
+
+            <select
+              id="category"
+              name="category"
+              value={formData.category}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Select Category</option>
+
+              {PRODUCT_CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="product-form-field">
+            <label htmlFor="price">Price (₹) *</label>
+
+            <input
+              type="number"
+              id="price"
+              name="price"
+              placeholder="Enter price"
+              min="1"
+              step="0.01"
+              value={formData.price}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+        </div>
       </div>
 
-      <div className="product-status-control">
+      {/* Product Images */}
+      <div className="product-form-section">
 
-        <span className={formData.status ? "active" : "inactive"}>
-          {formData.status ? "Active" : "Inactive"}
-        </span>
+        <h3 className="product-form-section-title">
+          Product Images
+        </h3>
+
+        <p className="product-image-description">
+          Upload up to 3 product images. PNG, JPG or WEBP.
+          Maximum size: 5MB per image.
+        </p>
+
+        {/* Image Upload Button */}
+        <div className="product-image-upload-content">
+
+          <label htmlFor="product-images" className="image-upload-btn">
+            + Add Images
+          </label>
+
+          <input
+            type="file"
+            id="product-images"
+            accept="image/png,image/jpeg,image/webp"
+            multiple
+            onChange={handleImageChange}
+            disabled={images.length >= 3}
+          />
+
+          <span className="image-count">
+            {images.length}/3 images selected
+          </span>
+
+        </div>
+
+        {/* Image Preview Grid */}
+        <div className="product-image-preview-grid">
+
+          {previews.map((preview, index) => (
+
+            <div className="product-image-preview-card" key={index}>
+
+              <img
+                src={preview}
+                alt={`Product preview ${index + 1}`}
+              />
+
+              <button
+                type="button"
+                className="remove-image-btn"
+                onClick={() => handleRemoveImage(index)}
+                aria-label={`Remove image ${index + 1}`}
+              >
+                ×
+              </button>
+
+              <span className="image-preview-label">
+                Image {index + 1}
+              </span>
+
+            </div>
+
+          ))}
+
+          {images.length === 0 && (
+            <div className="image-placeholder">
+              <p>No images selected</p>
+            </div>
+          )}
+
+        </div>
+
+      </div>
+
+      {/* Product Status */}
+      <div className="product-form-section">
+
+        <div className="product-status-container">
+
+          <div>
+            <h3 className="product-form-section-title">
+              Product Status
+            </h3>
+
+            <p className="product-status-description">
+              Control whether this product is visible to customers.
+            </p>
+          </div>
+
+          <div className="product-status-control">
+
+            <span className={formData.status ? "active" : "inactive"}>
+              {formData.status ? "Active" : "Inactive"}
+            </span>
+
+            <button
+              type="button"
+              className={`status-toggle ${
+                formData.status ? "enabled" : ""
+              }`}
+              onClick={handleStatusToggle}
+              aria-label="Toggle product status"
+              aria-pressed={formData.status}
+            >
+              <span />
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* Form Actions */}
+      <div className="product-form-actions">
 
         <button
           type="button"
-          className={`status-toggle ${
-            formData.status ? "enabled" : ""
-          }`}
-          onClick={handleStatusToggle}
-          aria-label="Toggle product status"
-          aria-pressed={formData.status}
+          className="product-cancel-btn"
+          onClick={onCancel}
+          disabled={isSubmitting}
         >
-          <span />
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          className="product-submit-btn"
+          disabled={isSubmitting}
+        >
+          {isSubmitting
+            ? "Saving..."
+            : initialData
+              ? "Update Product"
+              : "Save Product"}
         </button>
 
       </div>
 
-    </div>
-  </div>
-
-  {/* Form Actions */}
-  <div className="product-form-actions">
-
-    <button
-      type="button"
-      className="product-cancel-btn"
-      onClick={onCancel}
-      disabled={isSubmitting}
-    >
-      Cancel
-    </button>
-
-    <button
-      type="submit"
-      className="product-submit-btn"
-      disabled={isSubmitting}
-    >
-      {isSubmitting
-        ? "Saving..."
-        : initialData
-          ? "Update Product"
-          : "Save Product"}
-    </button>
-
-  </div>
-
-</form>
-
-);
+    </form>
+  );
 };
 
 export default ProductForm;

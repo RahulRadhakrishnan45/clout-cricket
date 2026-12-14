@@ -195,7 +195,7 @@ const OriginManifesto = () => {
           </div>
 
 
-          <a href="/#shop" className="origin-explore-link">
+          <a href="/shop" className="origin-explore-link">
             EXPLORE OUR COLLECTION
             <ArrowUpRight size={18} />
           </a>
