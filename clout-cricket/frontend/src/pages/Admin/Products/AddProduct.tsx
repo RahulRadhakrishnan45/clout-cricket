@@ -2,12 +2,13 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
 import ProductForm from "../../../components/Products/ProductForm";
-import type { Product } from "../../../types/product.types";
+import type { Product, ProductImage } from "../../../types/product.types";
 
 import "./AddProduct.css";
 
 type ProductFormData = Omit<Product, "_id" | "image"> & {
   image: File[];
+  existingImages: ProductImage[];
 };
 
 const AddProduct = () => {
@@ -25,6 +26,7 @@ const AddProduct = () => {
       formData.append("category", data.category);
       formData.append("brand", data.brand);
       formData.append("status", data.status.toString());
+      formData.append("existingImages", JSON.stringify(data.existingImages));
 
       if (data.image) {
         data.image.forEach((file) => {
@@ -33,7 +35,7 @@ const AddProduct = () => {
       }
 
       const response = await fetch(
-        `${import.meta.env.VITE_API_URL}/products`,
+        `${import.meta.env.VITE_API_URL}/admin/products`,
         {
           method: "POST",
           body: formData,
@@ -56,12 +58,6 @@ const AddProduct = () => {
       if (!response.ok) {
         throw new Error(result.message || "Product upload failed");
       }
-
-      // const result = await response.json();
-
-      // if (!response.ok) {
-      //   throw new Error(result.message || "Upload failed");
-      // }
 
       console.log("Multer Response:", result);
 

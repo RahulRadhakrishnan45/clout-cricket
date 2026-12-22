@@ -4,6 +4,7 @@ import cors from "cors";
 
 import connectDB from "./config/db";
 import productRoutes from "./routes/product.routes";
+import dashboardRoutes from "./routes/dashboard.routes"
 
 
 const app = express();
@@ -13,15 +14,9 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/api/products", productRoutes);
+app.use("/admin/products", productRoutes);
+app.use("/admin/dashboard", dashboardRoutes)
 
-// Test route
-app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Clout Cricket API is running!",
-  });
-});
 
 // Start server
 const PORT = process.env.PORT || 5000;

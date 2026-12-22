@@ -1,5 +1,5 @@
 interface HeroContentProps {
-    heading: string;
+    heading: React.ReactNode;
     description: string;
     primaryButton: {
         text: string;

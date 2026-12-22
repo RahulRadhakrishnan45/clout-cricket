@@ -1,4 +1,4 @@
-import type { Product } from "../../types/product.types";
+import type { Product, ProductImage } from "../../types/product.types";
 import {
   PRODUCT_CATEGORIES,
   PRODUCT_BRANDS,
@@ -12,6 +12,7 @@ interface ProductFormProps {
   onSubmit: (
     data: Omit<Product, "_id" | "image"> & {
       image: File[];
+      existingImages: ProductImage[];
     }
   ) => void;
   onCancel: () => void;
@@ -33,6 +34,7 @@ const ProductForm = ({
     status: initialData?.status ?? true,
   });
 
+  const [existingImages, setExistingImages] = useState<ProductImage[]>(initialData?.image || [] );
   const [images, setImages] = useState<File[]>([]);
 
   // Create preview URLs for selected images
@@ -60,56 +62,59 @@ const ProductForm = ({
 
   // Handle multiple image selection
   const handleImageChange = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const selectedFiles = Array.from(e.target.files || []);
+  e: React.ChangeEvent<HTMLInputElement>
+) => {
+  const selectedFiles = Array.from(e.target.files || []);
 
-    if (selectedFiles.length === 0) return;
+  if (selectedFiles.length === 0) return;
 
-    const validFiles: File[] = [];
+  const validFiles: File[] = [];
 
-    for (const file of selectedFiles) {
+  for (const file of selectedFiles) {
 
-      if (!file.type.startsWith("image/")) {
-        alert(`${file.name} is not a valid image.`);
-        continue;
-      }
-
-      if (file.size > 5 * 1024 * 1024) {
-        alert(`${file.name} exceeds the 5MB limit.`);
-        continue;
-      }
-
-      validFiles.push(file);
+    if (!file.type.startsWith("image/")) {
+      alert(`${file.name} is not a valid image.`);
+      continue;
     }
 
-    setImages((prev) => {
-      const remainingSlots = 3 - prev.length;
+    if (file.size > 5 * 1024 * 1024) {
+      alert(`${file.name} exceeds the 5MB limit.`);
+      continue;
+    }
 
-      if (remainingSlots <= 0) {
-        alert("You can upload a maximum of 3 images.");
-        return prev;
-      }
+    validFiles.push(file);
+  }
 
-      if (validFiles.length > remainingSlots) {
-        alert("You can upload a maximum of 3 images.");
-      }
+  setImages((prev) => {
+    const remainingSlots = 3 - existingImages.length - prev.length;
 
-      return [
-        ...prev,
-        ...validFiles.slice(0, remainingSlots),
-      ];
-    });
+    if (remainingSlots <= 0) {
+      alert("You can upload a maximum of 3 images.");
+      return prev;
+    }
 
-    // Allow selecting the same file again
-    e.target.value = "";
-  };
+    if (validFiles.length > remainingSlots) {
+      alert("You can upload a maximum of 3 images.");
+    }
+
+    return [
+      ...prev,
+      ...validFiles.slice(0, remainingSlots),
+    ];
+  });
+
+  e.target.value = "";
+};
 
   // Remove individual image
   const handleRemoveImage = (index: number) => {
     setImages((prev) =>
       prev.filter((_, i) => i !== index)
     );
+  };
+
+  const handleRemoveExistingImage = (public_id: string) => {
+    setExistingImages((prev) => prev.filter((image) => image.public_id !== public_id));
   };
 
   const handleStatusToggle = () => {
@@ -122,7 +127,7 @@ const ProductForm = ({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (images.length === 0 && !initialData?.image?.length) {
+    if (images.length === 0 && existingImages.length === 0) {
       alert("Please upload at least one product image.");
       return;
     }
@@ -134,6 +139,7 @@ const ProductForm = ({
       brand: formData.brand,
       status: formData.status,
       image: images,
+      existingImages,
     });
   };
 
@@ -247,11 +253,11 @@ const ProductForm = ({
             accept="image/png,image/jpeg,image/webp"
             multiple
             onChange={handleImageChange}
-            disabled={images.length >= 3}
+            disabled={existingImages.length + images.length >= 3}
           />
 
           <span className="image-count">
-            {images.length}/3 images selected
+            {existingImages.length + images.length}/3 images selected
           </span>
 
         </div>
@@ -259,39 +265,70 @@ const ProductForm = ({
         {/* Image Preview Grid */}
         <div className="product-image-preview-grid">
 
-          {previews.map((preview, index) => (
+  {/* Existing Cloudinary Images */}
+  {existingImages.map((image, index) => (
 
-            <div className="product-image-preview-card" key={index}>
+    <div className="product-image-preview-card"
+      key={image.public_id}
+    >
 
-              <img
-                src={preview}
-                alt={`Product preview ${index + 1}`}
-              />
+      <img
+        src={image.url}
+        alt={`Existing product image ${index + 1}`}
+      />
 
-              <button
-                type="button"
-                className="remove-image-btn"
-                onClick={() => handleRemoveImage(index)}
-                aria-label={`Remove image ${index + 1}`}
-              >
-                ×
-              </button>
+      <button
+        type="button"
+        className="remove-image-btn"
+        onClick={() => handleRemoveExistingImage(image.public_id)}
+      >
+        ×
+      </button>
 
-              <span className="image-preview-label">
-                Image {index + 1}
-              </span>
+      <span className="image-preview-label">
+        Existing Image {index + 1}
+      </span>
 
-            </div>
+    </div>
 
-          ))}
+  ))}
 
-          {images.length === 0 && (
-            <div className="image-placeholder">
-              <p>No images selected</p>
-            </div>
-          )}
+  {/* Newly Selected Images */}
+  {previews.map((preview, index) => (
 
-        </div>
+    <div
+      className="product-image-preview-card"
+      key={preview}
+    >
+
+      <img
+        src={preview}
+        alt={`New product image ${index + 1}`}
+      />
+
+      <button
+        type="button"
+        className="remove-image-btn"
+        onClick={() => handleRemoveImage(index)}
+      >
+        ×
+      </button>
+
+      <span className="image-preview-label">
+        New Image {index + 1}
+      </span>
+
+    </div>
+
+  ))}
+
+  {existingImages.length === 0 && images.length === 0 && (
+    <div className="image-placeholder">
+      <p>No images selected</p>
+    </div>
+  )}
+
+</div>
 
       </div>
 

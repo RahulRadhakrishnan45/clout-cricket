@@ -1,4 +1,3 @@
-
 import {
   Box,
   Flex,
@@ -20,61 +19,120 @@ import {
 } from 'lucide-react';
 
 import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+
+import type { DashboardData } from '../../../types/dashboard.types';
 
 const Dashboard = () => {
   const navigate = useNavigate();
 
-  // Temporary data - We will connect this to the backend later.
+  // Dashboard state
+  const [dashboardData, setDashboardData] = useState<DashboardData>({
+    totalProducts: 0,
+    activeProducts: 0,
+    inactiveProducts: 0,
+    totalCategories: 0,
+    recentProducts: [],
+  });
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch dashboard data
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/admin/dashboard`
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message || 'Failed to fetch dashboard data'
+          );
+        }
+
+        setDashboardData(result.data);
+
+      } catch (error) {
+        console.error('Dashboard fetch error:', error);
+
+        setError(
+          error instanceof Error
+            ? error.message
+            : 'Something went wrong'
+        );
+
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  // Dynamic statistics
   const stats = [
     {
       title: 'Total Products',
-      value: '24',
+      value: dashboardData.totalProducts,
       icon: Package,
       color: '#3B82F6',
     },
     {
       title: 'Active Products',
-      value: '18',
+      value: dashboardData.activeProducts,
       icon: CheckCircle,
       color: '#16A34A',
     },
     {
       title: 'Inactive Products',
-      value: '6',
+      value: dashboardData.inactiveProducts,
       icon: EyeOff,
       color: '#F59E0B',
     },
     {
       title: 'Categories',
-      value: '8',
+      value: dashboardData.totalCategories,
       icon: Layers,
       color: '#8B5CF6',
     },
   ];
 
-  const recentProducts = [
-    {
-      name: 'English Willow Bat',
-      category: 'Cricket Bats',
-      status: 'Active',
-      date: '08 Dec 2026',
-    },
-    {
-      name: 'Leather Cricket Ball',
-      category: 'Cricket Balls',
-      status: 'Active',
-      date: '07 Dec 2026',
-    },
-    {
-      name: 'Batting Gloves',
-      category: 'Accessories',
-      status: 'Inactive',
-      date: '06 Dec 2026',
-    },
-  ];
+  // Loading state
+  if (isLoading) {
+    return (
+      <Box p={5}>
+        <Text color="gray.500">Loading dashboard...</Text>
+      </Box>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <Box p={5}>
+        <Text color="red.500">{error}</Text>
+
+        <Button
+          mt={3}
+          colorPalette="orange"
+          onClick={() => window.location.reload()}
+        >
+          Retry
+        </Button>
+      </Box>
+    );
+  }
 
   return (
     <Box>
+
       {/* Welcome Section */}
       <Flex
         justify="space-between"
@@ -145,32 +203,36 @@ const Dashboard = () => {
         </Heading>
 
         <SimpleGrid columns={{ base: 1, md: 3 }} gap={5}>
-          <Button
-              variant="outline"
-              color="gray.800"
-              borderColor="gray.300"
-              bg="white"
-              h="100px"
-              justifyContent="flex-start"
-              p={5}
-              _hover={{
-                bg: 'gray.100',
-                borderColor: 'orange.400',
-              }}
-              onClick={() => navigate('/admin/products/add')}
-            >
-              <Plus size={24} color="#EA580C" />
 
-              <Box textAlign="left">
-                <Text fontWeight="semibold" color="gray.800">
-                  Add New Product
-                </Text>
-                <Text fontSize="xs" color="gray.500">
-                  Add products to your store
-                </Text>
-              </Box>
+          {/* Add Product */}
+          <Button
+            variant="outline"
+            color="gray.800"
+            borderColor="gray.300"
+            bg="white"
+            h="100px"
+            justifyContent="flex-start"
+            p={5}
+            _hover={{
+              bg: 'gray.100',
+              borderColor: 'orange.400',
+            }}
+            onClick={() => navigate('/admin/products/add')}
+          >
+            <Plus size={24} color="#EA580C" />
+
+            <Box textAlign="left">
+              <Text fontWeight="semibold" color="gray.800">
+                Add New Product
+              </Text>
+
+              <Text fontSize="xs" color="gray.500">
+                Add products to your store
+              </Text>
+            </Box>
           </Button>
 
+          {/* Manage Products */}
           <Button
             variant="outline"
             color="gray.800"
@@ -186,14 +248,19 @@ const Dashboard = () => {
             onClick={() => navigate('/admin/products')}
           >
             <ShoppingBag size={24} />
+
             <Box textAlign="left">
-              <Text fontWeight="semibold">Manage Products</Text>
+              <Text fontWeight="semibold">
+                Manage Products
+              </Text>
+
               <Text fontSize="xs" color="gray.500">
                 Edit, activate or deactivate products
               </Text>
             </Box>
           </Button>
 
+          {/* View Website */}
           <Button
             variant="outline"
             color="gray.800"
@@ -209,13 +276,18 @@ const Dashboard = () => {
             onClick={() => window.open('/', '_blank')}
           >
             <ExternalLink size={24} />
+
             <Box textAlign="left">
-              <Text fontWeight="semibold">View Website</Text>
+              <Text fontWeight="semibold">
+                View Website
+              </Text>
+
               <Text fontSize="xs" color="gray.500">
                 Visit the Clout Cricket website
               </Text>
             </Box>
           </Button>
+
         </SimpleGrid>
       </Box>
 
@@ -230,7 +302,10 @@ const Dashboard = () => {
       >
         <Flex justify="space-between" align="center" mb={5}>
           <Box>
-            <Heading size="lg">Recent Products</Heading>
+            <Heading size="lg">
+              Recent Products
+            </Heading>
+
             <Text color="gray.500" fontSize="sm" mt={1}>
               Recently added products to your store.
             </Text>
@@ -254,6 +329,7 @@ const Dashboard = () => {
 
         <Box overflowX="auto">
           <Box minW="600px">
+
             {/* Table Header */}
             <Grid
               templateColumns="2fr 1.5fr 1fr 1.5fr"
@@ -270,34 +346,62 @@ const Dashboard = () => {
             </Grid>
 
             {/* Table Rows */}
-            {recentProducts.map((product, index) => (
-              <Grid
-                key={index}
-                templateColumns="2fr 1.5fr 1fr 1.5fr"
-                p={3}
-                borderBottom="1px solid"
-                borderColor="gray.100"
-                alignItems="center"
-                fontSize="sm"
-              >
-                <Text fontWeight="medium">{product.name}</Text>
+            {dashboardData.recentProducts.length > 0 ? (
 
-                <Text color="gray.500">{product.category}</Text>
-
-                <Text
-                  fontSize="xs"
-                  fontWeight="semibold"
-                  color={product.status === 'Active' ? 'green.600' : 'orange.600'}
+              dashboardData.recentProducts.map((product) => (
+                <Grid
+                  key={product._id}
+                  templateColumns="2fr 1.5fr 1fr 1.5fr"
+                  p={3}
+                  borderBottom="1px solid"
+                  borderColor="gray.100"
+                  alignItems="center"
+                  fontSize="sm"
                 >
-                  {product.status}
-                </Text>
+                  <Text fontWeight="medium">
+                    {product.name}
+                  </Text>
 
-                <Text color="gray.500">{product.date}</Text>
-              </Grid>
-            ))}
+                  <Text color="gray.500">
+                    {product.category}
+                  </Text>
+
+                  <Text
+                    fontSize="xs"
+                    fontWeight="semibold"
+                    color={product.status ? 'green.600' : 'orange.600'}
+                  >
+                    {product.status ? 'Active' : 'Inactive'}
+                  </Text>
+
+                  <Text color="gray.500">
+                    {new Date(product.createdAt).toLocaleDateString(
+                      'en-IN',
+                      {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      }
+                    )}
+                  </Text>
+
+                </Grid>
+              ))
+
+            ) : (
+
+              <Box py={8} textAlign="center">
+                <Text color="gray.500">
+                  No products found.
+                </Text>
+              </Box>
+
+            )}
+
           </Box>
         </Box>
       </Box>
+
     </Box>
   );
 };

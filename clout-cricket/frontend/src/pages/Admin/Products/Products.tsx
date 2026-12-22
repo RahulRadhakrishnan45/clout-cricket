@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
+
 import {
   Box,
   Flex,
@@ -7,6 +8,7 @@ import {
   Button,
   Input,
   HStack,
+  Spinner,
 } from '@chakra-ui/react';
 
 import {
@@ -24,65 +26,114 @@ import type { Product } from '../../../types/product.types';
 import useDebounce from '../../../hooks/useDebounce';
 import { useNavigate } from 'react-router-dom';
 
-
-const initialProducts: Product[] = [
-  {
-    _id: '1',
-    name: 'English Willow Bat',
-    category: 'Cricket Bats',
-    price: 12000,
-    image: 'https://example.com/english-willow-bat.jpg',
-    brand: 'SG',
-    status: true,
-  },
-  {
-    _id: '2',
-    name: 'Kashmir Willow Bat',
-    category: 'Cricket Bats',
-    price: 4500,
-    image: 'https://example.com/kashmir-willow-bat.jpg',
-    brand: 'SG',
-    status: true,
-  },
-  {
-    _id: '3',
-    name: 'Batting Gloves',
-    category: 'Accessories',
-    price: 1800,
-    image: 'https://example.com/batting-gloves.jpg',
-    brand: 'SG',
-    status: false,
-  },
-];
+const API_URL = `${import.meta.env.VITE_API_URL}/admin/products`;
 
 const Products = () => {
   const navigate = useNavigate();
-  
-  const [products, setProducts] = useState<Product[]>(initialProducts);
 
+  // States
+  const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
   const debouncedSearch = useDebounce(search, 500);
 
+  // Fetch products
+  const fetchProducts = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+
+      const response = await fetch(API_URL);
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch products');
+      }
+
+      const result = await response.json();
+
+      const productList = Array.isArray(result)
+        ? result
+        : result.products ?? result.data ?? [];
+
+      setProducts(productList);
+
+    } catch (error) {
+      console.error('Fetch products error:', error);
+      setError('Unable to load products. Please try again.');
+
+    } finally {
+      setLoading(false);
+    }
+  },[]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchProducts();
+    },0);
+    return () => clearTimeout(timer);
+  }, [fetchProducts]);
+
+  // Search products
   const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(debouncedSearch.toLowerCase())
   );
 
   // Toggle product status
-  const toggleStatus = (id: string) => {
-    setProducts((prev) =>
-      prev.map((product) =>
-        product._id === id
-          ? { ...product, status: !product.status }
-          : product
-      )
-    );
+  const toggleStatus = async (id: string) => {
+    try {
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: 'PATCH',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update product status');
+      }
+
+      // Update UI after successful API request
+      setProducts((prev) =>
+        prev.map((product) =>
+          product._id === id
+            ? { ...product, status: !product.status }
+            : product
+        )
+      );
+
+    } catch (error) {
+      console.error('Toggle status error:', error);
+      alert('Unable to update product status');
+    }
   };
 
   // Delete product
-  const deleteProduct = (id: string) => {
-    setProducts((prev) =>
-      prev.filter((product) => product._id !== id)
+  const deleteProduct = async (id: string) => {
+
+    const confirmDelete = window.confirm(
+      'Are you sure you want to delete this product?'
     );
+
+    if (!confirmDelete) return;
+
+    try {
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete product');
+      }
+
+      // Remove product from UI
+      setProducts((prev) =>
+        prev.filter((product) => product._id !== id)
+      );
+
+    } catch (error) {
+      console.error('Delete product error:', error);
+      alert('Unable to delete product');
+    }
   };
 
   return (
@@ -106,7 +157,8 @@ const Products = () => {
           </Text>
         </Box>
 
-        <Button onClick={() => navigate('/admin/products/add')}
+        <Button
+          onClick={() => navigate('/admin/products/add')}
           bg="#e87924"
           color="white"
           _hover={{ bg: '#cf6517' }}
@@ -148,103 +200,126 @@ const Products = () => {
         </Text>
       </Flex>
 
+      {/* Loading */}
+      {loading && (
+        <Flex justify="center" py={10}>
+          <Spinner size="xl" color="#e87924" />
+        </Flex>
+      )}
+
+      {/* Error */}
+      {!loading && error && (
+        <Text color="red.500" textAlign="center" py={6}>
+          {error}
+        </Text>
+      )}
+
       {/* Products Table */}
-      <Box
-        bg="white"
-        borderRadius="lg"
-        border="1px solid #eee"
-        overflowX="auto"
-      >
-        <table className="products-table">
+      {!loading && !error && (
+        <Box
+          bg="white"
+          borderRadius="lg"
+          border="1px solid #eee"
+          overflowX="auto"
+        >
+          <table className="products-table">
 
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>Category</th>
-              <th>Price</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {filteredProducts.map((product) => (
-
-              <tr key={product._id}>
-
-                <td>
-                  <Text fontWeight="600" color="#222">
-                    {product.name}
-                  </Text>
-                </td>
-
-                <td>{product.category}</td>
-
-                <td>
-                  ₹{product.price.toLocaleString('en-IN')}
-                </td>
-
-                <td>
-                  <span
-                    className={`product-status ${
-                      product.status ? 'active' : 'inactive'
-                    }`}
-                  >
-                    {product.status ? 'Active' : 'Inactive'}
-                  </span>
-                </td>
-
-                <td>
-                  <HStack gap={2}>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      colorPalette="blue"
-                      onClick={() => toggleStatus(product._id)}
-                      title="Toggle status"
-                    >
-                      <Power size={15} />
-                    </Button>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      colorPalette="orange"
-                      title="Edit product"
-                    >
-                      <Pencil size={15} />
-                    </Button>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      colorPalette="red"
-                      onClick={() => deleteProduct(product._id)}
-                      title="Delete product"
-                    >
-                      <Trash2 size={15} />
-                    </Button>
-
-                  </HStack>
-                </td>
-
-              </tr>
-
-            ))}
-
-            {filteredProducts.length === 0 && (
+            <thead>
               <tr>
-                <td colSpan={5} className="empty-products">
-                  No products found.
-                </td>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
-            )}
+            </thead>
 
-          </tbody>
+            <tbody>
 
-        </table>
-      </Box>
+              {filteredProducts.map((product) => (
+
+                <tr key={product._id}>
+
+                  <td>
+                    <Text fontWeight="600" color="#222">
+                      {product.name}
+                    </Text>
+                  </td>
+
+                  <td>{product.category}</td>
+
+                  <td>
+                    ₹{product.price.toLocaleString('en-IN')}
+                  </td>
+
+                  <td>
+                    <span
+                      className={`product-status ${
+                        product.status ? 'active' : 'inactive'
+                      }`}
+                    >
+                      {product.status ? 'Active' : 'Inactive'}
+                    </span>
+                  </td>
+
+                  <td>
+                    <HStack gap={2}>
+
+                      {/* Toggle Status */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        colorPalette="blue"
+                        onClick={() => toggleStatus(product._id)}
+                        title="Toggle status"
+                      >
+                        <Power size={15} />
+                      </Button>
+
+                      {/* Edit */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        colorPalette="orange"
+                        title="Edit product"
+                        onClick={() =>
+                          navigate(`/admin/products/edit/${product._id}`)
+                        }
+                      >
+                        <Pencil size={15} />
+                      </Button>
+
+                      {/* Delete */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        colorPalette="red"
+                        onClick={() => deleteProduct(product._id)}
+                        title="Delete product"
+                      >
+                        <Trash2 size={15} />
+                      </Button>
+
+                    </HStack>
+                  </td>
+
+                </tr>
+
+              ))}
+
+              {filteredProducts.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="empty-products">
+                    No products found.
+                  </td>
+                </tr>
+              )}
+
+            </tbody>
+
+          </table>
+        </Box>
+      )}
 
     </Box>
   );
