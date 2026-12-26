@@ -1,7 +1,7 @@
 
 .admin-sidebar {
     width: 260px;
-    height: 100vh;
+    height: 100dvh;
     position: fixed;
     top: 0;
     left: 0;
@@ -81,6 +81,33 @@
 .sidebar-footer span {
     font-size: 11px;
     color: #888;
+}
+
+/* Logout Button */
+.sidebar-logout {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+
+    width: 100%;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+
+    color: #ef4444;
+    font-size: 14px;
+    font-weight: 500;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.sidebar-logout:hover {
+    background: rgba(239, 68, 68, 0.1);
+    color: #f87171;
 }
 
 .sidebar-close {

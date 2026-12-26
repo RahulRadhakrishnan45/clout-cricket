@@ -20,6 +20,7 @@ import {
 
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { tokenService, handleUnauthorized } from '../../../services/token.service';
 
 import type { DashboardData } from '../../../types/dashboard.types';
 
@@ -45,9 +46,27 @@ const Dashboard = () => {
         setIsLoading(true);
         setError(null);
 
+        const token = tokenService.getAccessToken();
+
+        if(!token) {
+          throw new Error('Authentication token not found. Please login again.')
+        }
+
         const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/admin/dashboard`
+          `${import.meta.env.VITE_API_URL}/admin/dashboard`,
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            }
+          }
         );
+
+        if(response.status === 401) {
+          handleUnauthorized(navigate)
+          return;
+        }
 
         const result = await response.json();
 

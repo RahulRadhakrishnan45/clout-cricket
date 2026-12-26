@@ -5,6 +5,10 @@ import ProductForm from "../../../components/Products/ProductForm";
 
 import type { Product } from "../../../types/product.types";
 
+import { tokenService, handleUnauthorized } from "../../../services/token.service";
+
+import toast from "react-hot-toast";
+
 import "./AddProduct.css";
 
 const API_URL = `${import.meta.env.VITE_API_URL}/admin/products`;
@@ -28,7 +32,24 @@ const EditProduct = () => {
 
       try {
 
-        const response = await fetch(`${API_URL}/${id}`);
+        const token = tokenService.getAccessToken();
+
+        if(!token) {
+            handleUnauthorized(navigate);
+            return;
+        }
+
+        const response = await fetch(`${API_URL}/${id}` , {
+            method: "GET",
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+
+        if(response.status === 401) {
+            handleUnauthorized(navigate);
+            return;
+        }
 
         if (!response.ok) {
           throw new Error("Failed to fetch product");
@@ -95,10 +116,25 @@ const EditProduct = () => {
         formData.append("images", file);
       });
 
+      const token = tokenService.getAccessToken()
+
+      if(!token) {
+        handleUnauthorized(navigate);
+        return;
+      }
+
       const response = await fetch(`${API_URL}/${id}`, {
         method: "PUT",
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
         body: formData,
       });
+
+      if(response.status === 401) {
+        handleUnauthorized(navigate);
+        return;
+      }
 
       const result = await response.json();
 
@@ -106,7 +142,7 @@ const EditProduct = () => {
         throw new Error(result.message || "Product update failed");
       }
 
-      alert("Product updated successfully!");
+      toast.success("Product updated successfully!");
 
       navigate("/admin/products");
 

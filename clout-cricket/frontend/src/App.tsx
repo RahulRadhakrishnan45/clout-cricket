@@ -13,10 +13,14 @@ import Dashboard from './pages/Admin/Dashboard/Dashboard';
 import Products from './pages/Admin/Products/Products';
 import AddProduct from './pages/Admin/Products/AddProduct';
 import EditProduct from './pages/Admin/Products/EditProduct';
+import Login from './pages/Admin/Login';
+
+import AppToaster from "./components/Common/Toaster";
 
 const App = () => {
   return (
     <>
+      <AppToaster />
       <ScrollToTop />
 
       <Routes>
@@ -28,12 +32,14 @@ const App = () => {
           <Route path='/shop' element={<Shop />} />
         </Route>
 
+        <Route path='/admin/login' element={<Login />} />
+
         {/* Admin Routes */}
         <Route path='/admin' element={<AdminLayout />}>
           <Route index element={<Dashboard />} />
           <Route path='products' element={<Products />} />
           <Route path="products/add" element={<AddProduct />} />
-          <Route path='/admin/products/edit/:id' element={<EditProduct />} />
+          <Route path='products/edit/:id' element={<EditProduct />} />
         </Route>
 
       </Routes>

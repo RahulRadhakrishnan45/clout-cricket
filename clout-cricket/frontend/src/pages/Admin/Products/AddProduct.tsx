@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import toast from "react-hot-toast";
+import { tokenService } from "../../../services/token.service";
 
 import ProductForm from "../../../components/Products/ProductForm";
 import type { Product, ProductImage } from "../../../types/product.types";
@@ -34,10 +36,19 @@ const AddProduct = () => {
         });
       }
 
+      const token = tokenService.getAccessToken();
+
+      if(!token) {
+        throw new Error('Authentication token not found. Please login again.');
+      }
+
       const response = await fetch(
         `${import.meta.env.VITE_API_URL}/admin/products`,
         {
           method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
           body: formData,
         }
       );
@@ -60,8 +71,8 @@ const AddProduct = () => {
       }
 
       console.log("Multer Response:", result);
+      toast.success("Product added successfully")
 
-      alert("Product added successfully!");
       navigate("/admin/products");
 
     } catch (error) {

@@ -22,6 +22,8 @@ import {
 import './Products.css';
 
 import type { Product } from '../../../types/product.types';
+import { tokenService,handleUnauthorized } from '../../../services/token.service';
+import toast from 'react-hot-toast';
 
 import useDebounce from '../../../hooks/useDebounce';
 import { useNavigate } from 'react-router-dom';
@@ -30,6 +32,19 @@ const API_URL = `${import.meta.env.VITE_API_URL}/admin/products`;
 
 const Products = () => {
   const navigate = useNavigate();
+
+  const getAuthHeaders = () => {
+    const token = tokenService.getAccessToken()
+
+    if(!token) {
+      handleUnauthorized(navigate);
+      return null;
+    }
+
+    return {
+      Authorization: `Bearer ${token}`,
+    };
+  };
 
   // States
   const [products, setProducts] = useState<Product[]>([]);
@@ -46,13 +61,25 @@ const Products = () => {
       setLoading(true);
       setError('');
 
-      const response = await fetch(API_URL);
+      const headers = getAuthHeaders()
+
+      if(!headers) return;
+
+      const response = await fetch(API_URL, {
+        method: 'GET',
+        headers,
+      })
+
+      if(response.status === 401) {
+        handleUnauthorized(navigate)
+        return;
+      }
+
+      const result = await response.json();
 
       if (!response.ok) {
         throw new Error('Failed to fetch products');
       }
-
-      const result = await response.json();
 
       const productList = Array.isArray(result)
         ? result
@@ -62,12 +89,16 @@ const Products = () => {
 
     } catch (error) {
       console.error('Fetch products error:', error);
-      setError('Unable to load products. Please try again.');
+      setError(
+        error instanceof Error 
+          ? error.message
+          : 'Unable to load products'
+      );
 
     } finally {
       setLoading(false);
     }
-  },[]);
+  },[navigate]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -83,57 +114,152 @@ const Products = () => {
 
   // Toggle product status
   const toggleStatus = async (id: string) => {
-    try {
-      const response = await fetch(`${API_URL}/${id}`, {
-        method: 'PATCH',
-      });
+  try {
+    const headers = getAuthHeaders();
 
-      if (!response.ok) {
-        throw new Error('Failed to update product status');
-      }
+    if (!headers) return;
 
-      // Update UI after successful API request
-      setProducts((prev) =>
-        prev.map((product) =>
-          product._id === id
-            ? { ...product, status: !product.status }
-            : product
-        )
-      );
+    const response = await fetch(`${API_URL}/${id}`, {
+      method: 'PATCH',
+      headers,
+    });
 
-    } catch (error) {
-      console.error('Toggle status error:', error);
-      alert('Unable to update product status');
+    if (response.status === 401) {
+      handleUnauthorized(navigate);
+      return;
     }
-  };
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Failed to update product status');
+    }
+
+    setProducts((prev) =>
+      prev.map((product) =>
+        product._id === id
+          ? { ...product, status: !product.status }
+          : product
+      )
+    );
+
+    toast.success('Product status updated successfully!');
+
+  } catch (error) {
+    console.error('Toggle status error:', error);
+
+    toast.error(
+      error instanceof Error
+        ? error.message
+        : 'Unable to update product status'
+    );
+  }
+};
 
   // Delete product
   const deleteProduct = async (id: string) => {
-
-    const confirmDelete = window.confirm(
-      'Are you sure you want to delete this product?'
-    );
-
-    if (!confirmDelete) return;
-
     try {
+      const headers = getAuthHeaders();
+
+      if (!headers) return;
+
       const response = await fetch(`${API_URL}/${id}`, {
         method: 'DELETE',
+        headers,
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to delete product');
+      if (response.status === 401) {
+        handleUnauthorized(navigate);
+        return;
       }
 
-      // Remove product from UI
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Failed to delete product');
+      }
+
       setProducts((prev) =>
         prev.filter((product) => product._id !== id)
       );
 
+      toast.success('Product deleted successfully!');
+
     } catch (error) {
       console.error('Delete product error:', error);
-      alert('Unable to delete product');
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Unable to delete product'
+      );
     }
+  };
+
+  const confirmDeleteProduct = (id: string) => {
+    toast.custom(
+      (t) => (
+        <Box
+          bg="white"
+          p={4}
+          borderRadius="lg"
+          boxShadow="0 4px 25px rgba(0,0,0,0.18)"
+          border="1px solid"
+          borderColor="gray.200"
+          width="350px"
+        >
+          <Text fontWeight="bold" color="gray.800" mb={2}>
+            Delete Product?
+          </Text>
+
+          <Text fontSize="sm" color="gray.600" mb={4}>
+            Are you sure you want to delete this product?
+            This action cannot be undone.
+          </Text>
+
+          <HStack justify="flex-end" gap={3}>
+
+            {/* Cancel */}
+            <Button
+              size="sm"
+              variant="outline"
+              borderColor="gray.300"
+              color="gray.700"
+              onClick={() => toast.remove(t.id)}
+            >
+              Cancel
+            </Button>
+
+            {/* Delete */}
+            <Button
+              size="sm"
+              variant="solid"
+              bg="#DC2626"
+              color="#FFFFFF"
+              _hover={{ bg: "#B91C1C" }}
+              _active={{ bg: "#991B1B" }}
+              onClick={() => {
+                toast.remove(t.id);
+                deleteProduct(id);
+              }}
+            >
+              <Trash2 size={14} />
+              Delete
+            </Button>
+
+          </HStack>
+        </Box>
+      ),
+      {
+        duration: Infinity,
+        position: "top-center",
+        style: {
+          animation: "none",
+          opacity: 1,
+          transform: "none",
+        },
+      }
+    );
   };
 
   return (
@@ -294,7 +420,7 @@ const Products = () => {
                         size="sm"
                         variant="outline"
                         colorPalette="red"
-                        onClick={() => deleteProduct(product._id)}
+                        onClick={() => confirmDeleteProduct(product._id)}
                         title="Delete product"
                       >
                         <Trash2 size={15} />

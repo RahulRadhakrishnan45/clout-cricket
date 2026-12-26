@@ -6,6 +6,7 @@ import {
 
 import { useState, useEffect, useMemo } from "react";
 import "./ProductForm.css";
+import toast from "react-hot-toast";
 
 interface ProductFormProps {
   initialData?: Product;
@@ -128,7 +129,7 @@ const ProductForm = ({
     e.preventDefault();
 
     if (images.length === 0 && existingImages.length === 0) {
-      alert("Please upload at least one product image.");
+      toast.error("Please upload at least one product image.");
       return;
     }
 
