@@ -1,10 +1,9 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-
+import adminRoutes from "./routes/admin.routes"
 import connectDB from "./config/db";
-import productRoutes from "./routes/product.routes";
-import dashboardRoutes from "./routes/dashboard.routes"
+
 
 
 const app = express();
@@ -14,8 +13,8 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/admin/products", productRoutes);
-app.use("/admin/dashboard", dashboardRoutes)
+app.use("/admin", adminRoutes);
+
 
 
 // Start server

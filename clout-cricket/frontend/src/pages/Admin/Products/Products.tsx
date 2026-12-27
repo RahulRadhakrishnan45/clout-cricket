@@ -21,9 +21,12 @@ import {
 
 import './Products.css';
 
-import type { Product } from '../../../types/product.types';
 import { tokenService,handleUnauthorized } from '../../../services/token.service';
+
 import toast from 'react-hot-toast';
+
+import Pagination from '../../../components/Common/Pagination/Pagination';
+import type { Product, Pagination as PaginationType } from '../../../types/product.types';
 
 import useDebounce from '../../../hooks/useDebounce';
 import { useNavigate } from 'react-router-dom';
@@ -55,6 +58,11 @@ const Products = () => {
 
   const debouncedSearch = useDebounce(search, 500);
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationType | null>(null);
+
+  const PRODUCTS_PER_PAGE = 9;
+
   // Fetch products
   const fetchProducts = useCallback(async () => {
     try {
@@ -65,7 +73,13 @@ const Products = () => {
 
       if(!headers) return;
 
-      const response = await fetch(API_URL, {
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(PRODUCTS_PER_PAGE),
+        search: debouncedSearch,
+      })
+
+      const response = await fetch(`${API_URL}?${params}`, {
         method: 'GET',
         headers,
       })
@@ -81,11 +95,8 @@ const Products = () => {
         throw new Error('Failed to fetch products');
       }
 
-      const productList = Array.isArray(result)
-        ? result
-        : result.products ?? result.data ?? [];
-
-      setProducts(productList);
+      setProducts(result.products);
+      setPagination(result.pagination);
 
     } catch (error) {
       console.error('Fetch products error:', error);
@@ -98,19 +109,15 @@ const Products = () => {
     } finally {
       setLoading(false);
     }
-  },[navigate]);
+  },[navigate, currentPage, debouncedSearch]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchProducts();
-    },0);
-    return () => clearTimeout(timer);
+    fetchProducts();
   }, [fetchProducts]);
 
-  // Search products
-  const filteredProducts = products.filter((product) =>
-    product.name.toLowerCase().includes(debouncedSearch.toLowerCase())
-  );
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch]);
 
   // Toggle product status
   const toggleStatus = async (id: string) => {
@@ -179,11 +186,13 @@ const Products = () => {
         throw new Error(result.message || 'Failed to delete product');
       }
 
-      setProducts((prev) =>
-        prev.filter((product) => product._id !== id)
-      );
-
       toast.success('Product deleted successfully!');
+
+      if(products.length ===1 && currentPage > 1) {
+        setCurrentPage((prev) => prev - 1);
+      } else {
+        fetchProducts();
+      }
 
     } catch (error) {
       console.error('Delete product error:', error);
@@ -322,7 +331,7 @@ const Products = () => {
         </HStack>
 
         <Text color="gray.500" fontSize="sm">
-          Total Products: {products.length}
+          Total Products: {pagination?.totalProducts ?? 0}
         </Text>
       </Flex>
 
@@ -362,7 +371,7 @@ const Products = () => {
 
             <tbody>
 
-              {filteredProducts.map((product) => (
+              {products.map((product) => (
 
                 <tr key={product._id}>
 
@@ -433,7 +442,7 @@ const Products = () => {
 
               ))}
 
-              {filteredProducts.length === 0 && (
+              {products.length === 0 && (
                 <tr>
                   <td colSpan={5} className="empty-products">
                     No products found.
@@ -447,8 +456,17 @@ const Products = () => {
         </Box>
       )}
 
-    </Box>
-  );
+        {/* Pagination */}
+        {!loading && !error && pagination && (
+          <Pagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            onPageChange={setCurrentPage}
+          />
+        )}
+
+      </Box>
+  ); 
 };
 
 export default Products;

@@ -11,3 +11,11 @@ export interface Product {
     brand: string;
     status: boolean;
 }
+export interface Pagination {
+  currentPage: number;
+  totalPages: number;
+  totalProducts: number;
+  limit: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}

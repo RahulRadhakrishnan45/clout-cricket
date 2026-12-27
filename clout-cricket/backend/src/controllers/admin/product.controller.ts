@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Product from "../../models/product.model.js";
 import uploadToCloudinary from "../../utils/cloudinaryUpload.js";
 import cloudinary from "../../config/cloudinary.js";
+import { getPagination } from "../../utils/pagination.js";
 
 // Create a new product
 export const addProduct = async (req: Request, res: Response) => {
@@ -71,20 +72,54 @@ export const addProduct = async (req: Request, res: Response) => {
 
 export const getProducts = async (req: Request, res: Response) => {
   try {
-    const products = await Product.find().sort({ createdAt: -1 });
+    const { currentPage, limit, skip } = getPagination({
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 9,
+    });
 
-    return res
-      .status(200)
-      .json({ success: true, count: products.length, products });
+    const search = req.query.search?.toString().trim();
+
+    const filter = search? {
+      name: {
+        $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        $options: "i",
+      },
+    } : {};
+
+    const [products, totalProducts] = await Promise.all([
+      Product.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+
+      Product.countDocuments(),
+    ]);
+
+    const totalPages = Math.ceil(totalProducts / limit);
+
+    return res.status(200).json({
+      success: true,
+      products,
+      pagination: {
+        currentPage,
+        totalPages,
+        totalProducts,
+        limit,
+        hasNextPage: currentPage < totalPages,
+        hasPrevPage: currentPage > 1,
+      },
+    });
   } catch (error) {
     console.error("Error fetching products:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to fetch products" });
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch products",
+    });
   }
 };
 
-export const getProductById = async (req: Request, res: Response) => {
+export const getProductById = async (req: Request<{ id:string }>, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -184,6 +219,7 @@ export const updateProduct = async( req:Request, res:Response) => {
     ): [];
 
     if(name !== undefined) product.name = name;
+
     if(price !== undefined) {
       const parsedPrice = Number(price)
 
